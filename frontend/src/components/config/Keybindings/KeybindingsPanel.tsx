@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Pencil, Trash2, AlertCircle } from 'lucide-react';
+import { Plus, Pencil, Trash2, AlertCircle, Lightbulb } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { Input } from '../../common/Input';
 import { KeybindingRecorder } from '../../common/KeybindingRecorder';
@@ -40,13 +40,10 @@ function KeybindingDialog({
     // Validate commands
     const commandList = commands.split('\n').filter((c) => c.trim());
     if (commandList.length === 0) {
-      errors.commands = 'At least one command is required';
+      errors.commands = '至少需要一个命令';
     }
 
-    // Validate bindings
-    if (bindings.length === 0) {
-      errors.bindings = 'At least one binding is required';
-    }
+    // Note: empty bindings are allowed (represents no keybinding)
 
     // Check for conflicts
     const existingKeybindings = config.keybindings.filter((kb) => kb !== keybinding);
@@ -55,14 +52,14 @@ function KeybindingDialog({
         (kb.bindings || []).some((b) => b.toLowerCase() === binding.toLowerCase())
       );
       if (conflict) {
-        errors.bindings = `Binding "${binding}" conflicts with existing keybinding`;
+        errors.bindings = `快捷键 "${binding}" 与现有快捷键冲突`;
         break;
       }
     }
 
     if (Object.keys(errors).length > 0) {
       Object.entries(errors).forEach(([field, error]) => setValidationError(field, error));
-      return;
+      return false;
     }
 
     const newKeybinding: Keybinding = {
@@ -70,10 +67,15 @@ function KeybindingDialog({
       bindings,
     };
 
-    if (keybinding) {
-      const index = config.keybindings.indexOf(keybinding);
+    // Find the index of the keybinding being edited
+    const keybindingIndex = keybinding
+      ? config.keybindings.findIndex((kb) => kb === keybinding)
+      : -1;
+
+    if (keybindingIndex !== -1) {
+      // Replace the existing keybinding at the found index
       const newKeybindings = [...config.keybindings];
-      newKeybindings[index] = newKeybinding;
+      newKeybindings[keybindingIndex] = newKeybinding;
       updateConfig('keybindings', newKeybindings);
     } else {
       updateConfig('keybindings', [...config.keybindings, newKeybinding]);
@@ -88,17 +90,18 @@ function KeybindingDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={keybinding ? 'Edit Keybinding' : 'Add Keybinding'}
+      title={keybinding ? '编辑快捷键' : '添加快捷键'}
       onConfirm={handleSave}
       onCancel={() => {
         Object.keys(validationErrors).forEach(clearValidationError);
         onOpenChange(false);
       }}
-      confirmLabel="Save"
+      confirmLabel="保存"
     >
       <div className="space-y-4 py-4">
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Bindings</label>
+          <label className="block text-sm text-gray-400 mb-1">快捷键</label>
+          <p className="text-xs text-gray-500 mb-2">按下要绑定的按键组合</p>
           <KeybindingRecorder
             value={bindings}
             onChange={setBindings}
@@ -109,20 +112,18 @@ function KeybindingDialog({
         </div>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Commands</label>
+          <label className="block text-sm text-gray-400 mb-1">命令</label>
+          <p className="text-xs text-gray-500 mb-2">快捷键触发时执行的 GlazeWM 命令</p>
           <textarea
             value={commands}
             onChange={(e) => setCommands(e.target.value)}
-            placeholder="Enter commands (one per line)..."
+            placeholder="输入命令（每行一个）..."
             className={clsx(
               'w-full h-32 p-2 rounded bg-background border text-white text-sm font-mono',
               'focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent',
               'placeholder-gray-500 resize-none'
             )}
           />
-          <p className="mt-1 text-xs text-gray-500">
-            Enter GlazeWM commands, one per line
-          </p>
           {validationErrors.commands && (
             <p className="mt-1 text-xs text-danger">{validationErrors.commands}</p>
           )}
@@ -176,11 +177,11 @@ export function KeybindingsPanel() {
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-white">Keybindings</h2>
+          <h2 className="text-lg font-semibold text-white">快捷键</h2>
           {conflicts.size > 0 && (
             <div className="flex items-center gap-1 text-xs text-yellow-500">
               <AlertCircle className="w-4 h-4" />
-              <span>{conflicts.size} conflict(s)</span>
+              <span>{conflicts.size} 个冲突</span>
             </div>
           )}
         </div>
@@ -190,16 +191,22 @@ export function KeybindingsPanel() {
           onClick={() => openKeybindingDialog()}
         >
           <Plus className="w-4 h-4 mr-1" />
-          Add Keybinding
+          添加快捷键
         </Button>
+      </div>
+
+      {/* Description */}
+      <div className="flex items-start gap-2 text-xs text-gray-400 bg-surface border border-border rounded-lg p-3">
+        <Lightbulb className="w-3 h-3 mt-0.5 flex-shrink-0" />
+        <span>快捷键用于触发 GlazeWM 命令，如窗口切换、工作区切换、窗口调整等操作</span>
       </div>
 
       {/* Keybindings Table */}
       {config.keybindings.length === 0 ? (
         <div className="bg-surface border border-border rounded-lg p-8 text-center">
-          <p className="text-gray-400">No keybindings configured</p>
+          <p className="text-gray-400">暂无快捷键配置</p>
           <p className="text-xs text-gray-500 mt-1">
-            Click "Add Keybinding" to create one
+            点击"添加快捷键"创建一个
           </p>
         </div>
       ) : (
@@ -208,13 +215,13 @@ export function KeybindingsPanel() {
             <thead>
               <tr className="border-b border-border">
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Bindings
+                  快捷键
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Commands
+                  命令
                 </th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Actions
+                  操作
                 </th>
               </tr>
             </thead>
@@ -235,19 +242,23 @@ export function KeybindingsPanel() {
                   >
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
-                        {kbBindings.map((binding, i) => (
-                          <span
-                            key={i}
-                            className={clsx(
-                              'inline-flex items-center px-2 py-0.5 rounded text-xs font-mono',
-                              hasConflict
-                                ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/50'
-                                : 'bg-secondary text-white border border-border'
-                            )}
-                          >
-                            {binding}
-                          </span>
-                        ))}
+                        {kbBindings.length > 0 ? (
+                          kbBindings.map((binding, i) => (
+                            <span
+                              key={i}
+                              className={clsx(
+                                'inline-flex items-center px-2 py-0.5 rounded text-xs font-mono',
+                                hasConflict
+                                  ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/50'
+                                  : 'bg-secondary text-white border border-border'
+                              )}
+                            >
+                              {binding}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-gray-500">无</span>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -290,11 +301,11 @@ export function KeybindingsPanel() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete Keybinding"
-        description="Are you sure you want to delete this keybinding?"
-        confirmLabel="Delete"
+        title="删除快捷键"
+        description="确定要删除这个快捷键吗？"
+        confirmLabel="删除"
         variant="danger"
-        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+        onConfirm={() => { if (deleteTarget) handleDelete(deleteTarget); }}
       />
     </div>
   );

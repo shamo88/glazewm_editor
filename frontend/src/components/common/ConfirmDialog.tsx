@@ -8,7 +8,7 @@ interface ConfirmDialogProps {
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  onConfirm: () => void;
+  onConfirm: () => boolean | void;
   onCancel?: () => void;
   variant?: 'danger' | 'default';
   children?: React.ReactNode;
@@ -27,8 +27,10 @@ export function ConfirmDialog({
   children,
 }: ConfirmDialogProps) {
   const handleConfirm = () => {
-    onConfirm();
-    onOpenChange(false);
+    const shouldClose = onConfirm();
+    if (shouldClose !== false) {
+      onOpenChange(false);
+    }
   };
 
   const handleCancel = () => {

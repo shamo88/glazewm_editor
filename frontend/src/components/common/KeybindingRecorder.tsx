@@ -1,6 +1,30 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import clsx from 'clsx';
 
+const MODIFIER_ORDER = ['ctrl', 'alt', 'shift', 'meta'];
+
+function normalizeBinding(binding: string): string {
+  const parts = binding.split('+');
+  const modifiers: string[] = [];
+  const key = parts[parts.length - 1].toLowerCase();
+
+  for (const part of parts.slice(0, -1)) {
+    const modifier = part.toLowerCase();
+    if (MODIFIER_ORDER.includes(modifier)) {
+      modifiers.push(modifier);
+    }
+  }
+
+  // Sort modifiers in consistent order
+  modifiers.sort((a, b) => MODIFIER_ORDER.indexOf(a) - MODIFIER_ORDER.indexOf(b));
+
+  if (key) {
+    modifiers.push(key);
+  }
+
+  return modifiers.join('+');
+}
+
 interface KeybindingRecorderProps {
   value: string[];
   onChange: (value: string[]) => void;
@@ -18,6 +42,7 @@ export function KeybindingRecorder({
   const [recordedKeys, setRecordedKeys] = useState<string[]>([]);
   const [manualInput, setManualInput] = useState('');
   const [isManualMode, setIsManualMode] = useState(false);
+  const [inputError, setInputError] = useState<string | null>(null);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -82,7 +107,7 @@ export function KeybindingRecorder({
     if (!isRecording) return;
 
     if (recordedKeys.length > 0) {
-      const bindingStr = recordedKeys.join('+');
+      const bindingStr = normalizeBinding(recordedKeys.join('+'));
       if (!value.includes(bindingStr)) {
         onChange([...value, bindingStr]);
       }
@@ -121,9 +146,18 @@ export function KeybindingRecorder({
 
   const handleManualAdd = () => {
     const trimmed = manualInput.trim().toLowerCase().replace(/\s+/g, '+');
-    if (trimmed && !value.includes(trimmed)) {
-      onChange([...value, trimmed]);
+    if (!trimmed) return;
+
+    const normalized = normalizeBinding(trimmed);
+
+    if (value.includes(normalized)) {
+      setInputError(`快捷键 "${normalized}" 已存在`);
+      setTimeout(() => setInputError(null), 3000);
+      return;
     }
+
+    setInputError(null);
+    onChange([...value, normalized]);
     setManualInput('');
   };
 
@@ -173,29 +207,34 @@ export function KeybindingRecorder({
 
       {isManualMode ? (
         /* Manual input mode */
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={manualInput}
-            onChange={(e) => setManualInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                handleManualAdd();
-              }
-            }}
-            placeholder="例如: alt+shift+h 或 ctrl+d"
-            className={clsx(
-              'flex-1 px-3 py-2 rounded bg-background border border-border',
-              'text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary'
-            )}
-          />
-          <button
-            type="button"
-            onClick={handleManualAdd}
-            className="px-3 py-2 bg-primary text-white rounded text-sm hover:bg-primary-hover"
-          >
-            添加
-          </button>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={manualInput}
+              onChange={(e) => setManualInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleManualAdd();
+                }
+              }}
+              placeholder="例如: alt+shift+h 或 ctrl+d"
+              className={clsx(
+                'flex-1 px-3 py-2 rounded bg-background border border-border',
+                'text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary'
+              )}
+            />
+            <button
+              type="button"
+              onClick={handleManualAdd}
+              className="px-3 py-2 bg-primary text-white rounded text-sm hover:bg-primary-hover"
+            >
+              添加
+            </button>
+          </div>
+          {inputError ? (
+            <p className="text-xs text-danger">{inputError}</p>
+          ) : null}
         </div>
       ) : (
         /* Recording mode */
@@ -214,7 +253,7 @@ export function KeybindingRecorder({
         >
           {isRecording ? (
             recordedKeys.length > 0 ? (
-              <span className="text-white font-mono">{recordedKeys.join('+')}</span>
+              <span className="text-white font-mono">{normalizeBinding(recordedKeys.join('+'))}</span>
             ) : (
               <span className="animate-pulse">按下快捷键...</span>
             )

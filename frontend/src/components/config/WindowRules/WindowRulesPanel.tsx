@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Lightbulb } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { Select } from '../../common/Select';
 import { Input } from '../../common/Input';
@@ -208,16 +208,16 @@ function RuleEditor({ open, onOpenChange, rule }: RuleEditorProps) {
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={rule ? 'Edit Rule' : 'Add Rule'}
+      title={rule ? '编辑规则' : '添加规则'}
       onConfirm={handleSave}
       onCancel={() => onOpenChange(false)}
-      confirmLabel="Save"
+      confirmLabel="保存"
     >
       <div className="space-y-4 py-4">
         {/* Match Conditions */}
         <div>
           <label className="block text-sm text-gray-400 mb-2">
-            Match Conditions (any match triggers)
+            匹配条件（满足任一条件即触发）
           </label>
           <div className="space-y-2">
             {conditions.map((condition, index) => (
@@ -235,13 +235,13 @@ function RuleEditor({ open, onOpenChange, rule }: RuleEditorProps) {
             onClick={handleAddCondition}
             className="mt-2"
           >
-            + Add Condition
+            + 添加条件
           </Button>
         </div>
 
         {/* Commands */}
         <div>
-          <label className="block text-sm text-gray-400 mb-2">Commands</label>
+          <label className="block text-sm text-gray-400 mb-2">执行命令</label>
           <div className="space-y-2">
             {commands.map((cmd, index) => (
               <div
@@ -262,11 +262,11 @@ function RuleEditor({ open, onOpenChange, rule }: RuleEditorProps) {
             <Input
               value={newCommand}
               onChange={setNewCommand}
-              placeholder="Enter command..."
+              placeholder="输入命令..."
               className="flex-1"
             />
             <Button variant="secondary" size="sm" onClick={handleAddCommand}>
-              Add
+              添加
             </Button>
           </div>
         </div>
@@ -307,23 +307,29 @@ export function WindowRulesPanel() {
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-white">Window Rules</h2>
+        <h2 className="text-lg font-semibold text-white">窗口规则</h2>
         <Button
           variant="primary"
           size="sm"
           onClick={() => openRuleDialog()}
         >
           <Plus className="w-4 h-4 mr-1" />
-          Add Rule
+          添加规则
         </Button>
+      </div>
+
+      {/* Description */}
+      <div className="flex items-start gap-2 text-xs text-gray-400 bg-surface border border-border rounded-lg p-3">
+        <Lightbulb className="w-3 h-3 mt-0.5 flex-shrink-0" />
+        <span>窗口规则用于自动匹配特定窗口并执行相应操作，如移动到工作区、调整大小、设置透明度等</span>
       </div>
 
       {/* Rules List */}
       {config.window_rules.length === 0 ? (
         <div className="bg-surface border border-border rounded-lg p-8 text-center">
-          <p className="text-gray-400">No window rules configured</p>
+          <p className="text-gray-400">暂无窗口规则配置</p>
           <p className="text-xs text-gray-500 mt-1">
-            Click "Add Rule" to create one
+            点击"添加规则"创建一个
           </p>
         </div>
       ) : (
@@ -336,16 +342,16 @@ export function WindowRulesPanel() {
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="text-xs text-gray-500 mb-2">
-                    Rule #{index + 1}
+                    规则 #{index + 1}
                   </div>
                   <div className="space-y-1">
-                    <div className="text-xs text-gray-400">Match:</div>
+                    <div className="text-xs text-gray-400">匹配条件:</div>
                     <code className="text-sm text-white font-mono block">
-                      {getMatchSummary(rule) || '(no conditions)'}
+                      {getMatchSummary(rule) || '(无条件)'}
                     </code>
                   </div>
                   <div className="mt-2 space-y-1">
-                    <div className="text-xs text-gray-400">Commands:</div>
+                    <div className="text-xs text-gray-400">执行命令:</div>
                     {(rule.commands || []).map((cmd, i) => (
                       <code
                         key={i}
@@ -388,11 +394,11 @@ export function WindowRulesPanel() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete Rule"
-        description="Are you sure you want to delete this rule?"
-        confirmLabel="Delete"
+        title="删除规则"
+        description="确定要删除这个规则吗？"
+        confirmLabel="删除"
         variant="danger"
-        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+        onConfirm={() => { if (deleteTarget) handleDelete(deleteTarget); }}
       />
     </div>
   );

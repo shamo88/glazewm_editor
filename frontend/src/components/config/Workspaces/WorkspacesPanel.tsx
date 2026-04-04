@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Lightbulb } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { Input } from '../../common/Input';
 import { Select } from '../../common/Select';
@@ -84,33 +84,36 @@ function WorkspaceDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={workspace ? 'Edit Workspace' : 'Add Workspace'}
+      title={workspace ? '编辑工作区' : '添加工作区'}
       onConfirm={handleSave}
       onCancel={() => onOpenChange(false)}
-      confirmLabel="Save"
+      confirmLabel="保存"
     >
       <div className="space-y-4 py-4">
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Name</label>
+          <label className="block text-sm text-gray-400 mb-1">名称</label>
+          <p className="text-xs text-gray-500 mb-2">工作区的唯一标识符</p>
           <Input
             value={name}
             onChange={setName}
-            placeholder="e.g., 1, 2, main"
+            placeholder="例如：1, 2, main"
             error={error || undefined}
           />
         </div>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Display Name (optional)</label>
+          <label className="block text-sm text-gray-400 mb-1">显示名称（可选）</label>
+          <p className="text-xs text-gray-500 mb-2">在任务栏等位置显示的名称</p>
           <Input
             value={displayName}
             onChange={setDisplayName}
-            placeholder="e.g., main, code, browser"
+            placeholder="例如：主屏、代码、浏览器"
           />
         </div>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Bind to Monitor</label>
+          <label className="block text-sm text-gray-400 mb-1">绑定到显示器</label>
+          <p className="text-xs text-gray-500 mb-2">工作区固定显示在哪个显示器上</p>
           <Select
             value={bindToMonitor}
             onValueChange={setBindToMonitor}
@@ -142,23 +145,29 @@ export function WorkspacesPanel() {
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-white">Workspaces</h2>
+        <h2 className="text-lg font-semibold text-white">工作区</h2>
         <Button
           variant="primary"
           size="sm"
           onClick={() => openWorkspaceDialog()}
         >
           <Plus className="w-4 h-4 mr-1" />
-          Add Workspace
+          添加工作区
         </Button>
+      </div>
+
+      {/* Description */}
+      <div className="flex items-start gap-2 text-xs text-gray-400 bg-surface border border-border rounded-lg p-3">
+        <Lightbulb className="w-3 h-3 mt-0.5 flex-shrink-0" />
+        <span>工作区用于分组管理窗口，每个工作区可以绑定到特定显示器或自由移动</span>
       </div>
 
       {/* Workspace Table */}
       {config.workspaces.length === 0 ? (
         <div className="bg-surface border border-border rounded-lg p-8 text-center">
-          <p className="text-gray-400">No workspaces configured</p>
+          <p className="text-gray-400">暂无工作区配置</p>
           <p className="text-xs text-gray-500 mt-1">
-            Click "Add Workspace" to create one
+            点击"添加工作区"创建一个
           </p>
         </div>
       ) : (
@@ -167,16 +176,16 @@ export function WorkspacesPanel() {
             <thead>
               <tr className="border-b border-border">
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Name
+                  名称
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Display Name
+                  显示名称
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Monitor
+                  显示器
                 </th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Actions
+                  操作
                 </th>
               </tr>
             </thead>
@@ -189,8 +198,8 @@ export function WorkspacesPanel() {
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-400">
                     {workspace.bind_to_monitor === 'auto'
-                      ? 'Auto'
-                      : `Monitor ${workspace.bind_to_monitor + 1}`}
+                      ? '自动'
+                      : `显示器 ${workspace.bind_to_monitor + 1}`}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">
@@ -226,11 +235,11 @@ export function WorkspacesPanel() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete Workspace"
-        description={`Are you sure you want to delete workspace "${deleteTarget?.name}"?`}
-        confirmLabel="Delete"
+        title="删除工作区"
+        description={`确定要删除工作区 "${deleteTarget?.name}" 吗？`}
+        confirmLabel="删除"
         variant="danger"
-        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+        onConfirm={() => { if (deleteTarget) handleDelete(deleteTarget); }}
       />
     </div>
   );
